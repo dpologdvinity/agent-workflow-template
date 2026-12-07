@@ -1,0 +1,25 @@
+# Dependabot: weekly, grouped. The group name `minor-and-patch` is what
+# dependabot-automerge.yml keys on, so minor and patch bumps merge on green
+# while majors wait for a human.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions:
+        patterns: ["*"]
+    labels: [dependencies]

@@ -1,0 +1,5 @@
+# Codex CLI project config (applies once you trust the project). Codex reads
+# AGENTS.md natively, so the rules need no import. This file only sets a
+# conservative sandbox: write inside the workspace, ask before anything else.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"

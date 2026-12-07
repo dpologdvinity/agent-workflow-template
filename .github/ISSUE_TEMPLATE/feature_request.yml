@@ -1,0 +1,22 @@
+# Feature request form: an idea that is not yet a complete spec. Once it is, file it as an "Agent-ready task".
+name: Feature request
+description: An idea for an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should exist, and what would you do with it?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: The problem it solves, or the workflow it improves.
+  - type: textarea
+    id: refs
+    attributes:
+      label: References
+      description: Links, screenshots, prior art.

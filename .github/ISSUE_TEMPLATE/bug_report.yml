@@ -1,0 +1,30 @@
+# Bug report form. For work you want an agent to pick up, prefer the "Agent-ready task" form.
+name: Bug report
+description: Something is broken or wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the board
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser, OS and Node version
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or console output
+      description: Do not paste secrets.

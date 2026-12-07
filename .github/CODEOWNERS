@@ -1,0 +1,7 @@
+# Default reviewers. With branch protection's "Require review from Code Owners",
+# a human on this list must approve every PR; agents never approve their own work.
+* @dpologdvinity
+# Workflow and agent-rule changes widen what automation may do: owners only.
+/.github/ @dpologdvinity
+/AGENTS.md @dpologdvinity
+/.coderabbit.yaml @dpologdvinity

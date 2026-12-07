@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit, the automatic AI reviewer on every pull request (free on public repos).
+# It reviews against the "Code Review Rules" and "Issue-writing rules" in AGENTS.md,
+# the same rules the agents that wrote the code were given. Formatting and lint
+# belong to CI (and autofix.ci), so it skips them. Agents answer its comments like
+# any review (AGENTS.md, "Own the PR until it merges").
+language: en-US
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  in_progress_fortune: false
+  sequence_diagrams: false
+  auto_review:
+    enabled: true
+    drafts: true
+  path_filters:
+    - "!package-lock.json"
+    - "!**/*.png"
+    - "!**/*.jpg"
+    - "!docs/images/**"
+    - "!screenshots/**"
+  path_instructions:
+    - path: "**/*"
+      instructions: >-
+        Review against the "Code Review Rules" section of AGENTS.md, most serious first:
+        trust boundaries, types, missing tests, whether the diff meets the linked issue's
+        acceptance criteria and stays out of its "Out of scope" list, stale docs, hygiene.
+        Do not comment on formatting or lint; CI handles those. Use American spelling.
+    - path: ".github/workflows/**"
+      instructions: >-
+        Check least-privilege `permissions`, third-party actions pinned by SHA, no untrusted
+        `${{ github.event.* }}` interpolated into `run:` scripts, and that `pull_request_target`
+        jobs never check out or execute PR code.
+    - path: "tests/e2e/**"
+      instructions: >-
+        Flag fixed sleeps (`waitForTimeout`) and brittle selectors; prefer role and label
+        locators with web-first assertions.
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - AGENTS.md
+chat:
+  auto_reply: true

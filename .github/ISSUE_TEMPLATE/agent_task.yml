@@ -1,0 +1,80 @@
+# The core of the workflow: a spec complete enough that an agent can finish it from a
+# pasted issue link, in a fresh session, with no follow-up questions.
+# See "Issue-writing rules" in AGENTS.md.
+name: Agent-ready task
+description: A complete spec an AI agent (or a person) can pick up without asking questions
+title: "feat(scope): short imperative summary"
+labels: [agent-ready]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write this as the prompt. If two readers could build different things, it is not done.
+        After filing, add one `model:*`, one `effort:*`, one `priority:*`, one `size:*` and an `area:*` label.
+        Never paste secrets or absolute home paths.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: The outcome in one or two sentences. What should be true when this is done, not how to build it.
+      placeholder: Ignore blank task titles so the board never shows empty rows.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why it matters, what exists today, related issues and PRs, exact error text or reproduction steps, the functions and files involved.
+      placeholder: |
+        `addTask` in `src/tasks.ts` trims the title but the form can still submit "   ".
+        Related: #12.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: A checklist of observable facts, each verifiable by a command or a screenshot. No "works well".
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files likely touched
+      description: A hint so the agent reads the right code first. It is not a limit.
+      placeholder: |
+        - src/tasks.ts
+        - tests/unit/tasks.test.ts
+  - type: textarea
+    id: tests
+    attributes:
+      label: Test plan
+      description: Unit and e2e tests to add or change, and which screenshots should change or stay identical.
+      placeholder: |
+        - Unit: `addTask` ignores blank and whitespace titles.
+        - E2E: submitting an empty form leaves the list at its current length.
+        - Screenshots: none change.
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What the agent must not do. Keeps the diff reviewable.
+      placeholder: |
+        - No visual redesign of the form.
+        - Do not touch the router.
+    validations:
+      required: true
+  - type: checkboxes
+    id: ready
+    attributes:
+      label: Before you file
+      options:
+        - label: I searched existing issues and PRs for duplicates.
+          required: true
+        - label: Every acceptance criterion can be checked by a command or a screenshot.
+          required: true

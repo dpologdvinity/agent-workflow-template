@@ -1,0 +1,31 @@
+bug	d73a4a	Something is broken
+enhancement	a2eeef	New feature or improvement
+documentation	0075ca	Docs only
+good first issue	7057ff	Good for newcomers
+help wanted	008672	Extra attention is needed
+question	d876e3	Further information is requested
+dependencies	0366d6	Dependency updates
+security	ee0701	Security-relevant
+agent-ready	1d76db	Spec is complete: paste the link into a new agent session
+needs-owner	fbca04	Blocked on a human decision or sign-off
+blocked	b60205	Blocked; the issue says on what
+tracking	c5def5	Parent issue whose work lives in child issues
+flaky test	e99695	Non-deterministic test
+model: small	bfdadc	Cheap model is enough (lookups, mechanical edits)
+model: standard	9ec8f0	Mid-tier model (routine features, fixes)
+model: strongest	5319e7	Strongest model (architecture, tricky algorithms, review)
+effort: low	c2e0c6	Low reasoning effort
+effort: medium	7fcf90	Medium reasoning effort
+effort: high	0e8a16	High reasoning effort
+priority: 1	f9d0c4	Low priority
+priority: 2	f29513	Medium priority
+priority: 3	b60205	Urgent
+size: XS	ededed	Minutes of work
+size: S	ededed	An hour or two
+size: M	ededed	Half a day
+size: L	ededed	A day or more
+size: XL	ededed	Split it before starting
+area: app	5ebeff	The sample app (src/)
+area: ci	5ebeff	Workflows and pipelines
+area: docs	5ebeff	Documentation
+area: agents	5ebeff	Agent rules, config and scripts
