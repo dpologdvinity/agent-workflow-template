@@ -1,0 +1,208 @@
+# GitLab CI/CD pipeline: the same gates as .github/workflows/, for teams on GitLab.
+# The mapping, job by job, is in docs/gitlab.md.
+#
+#   lint -> test -> build -> e2e -> screenshots -> (security scans) -> deploy
+#
+# Runs on merge request pipelines and on the default branch (master). Security
+# scans come from GitLab's maintained templates; the deploy job is manual and
+# bound to the protected `production` environment.
+
+stages: [lint, test, build, e2e, screenshots, deploy]
+
+# One pipeline per MR, plus branch pipelines for the default branch only. Without
+# this GitLab runs two pipelines (branch + MR) for every push to an MR branch.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+variables:
+  # keep npm's cache inside the project so GitLab can cache it
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  # matches the Playwright version in package-lock.json; bump together
+  PLAYWRIGHT_IMAGE: "mcr.microsoft.com/playwright:v1.65.2-noble"
+
+# Shared by every job that runs our own Node tooling. A hidden template (not
+# `default:`) so the included security scanners keep their own images and scripts.
+.node:
+  image: node:22-bookworm-slim
+  # cancel the run in progress when a newer pipeline starts on the same MR
+  interruptible: true
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+  before_script:
+    - npm ci --prefer-offline
+
+# ---------------------------------------------------------------- security
+# GitLab-maintained scanners (equivalent of codeql.yml, gitleaks.yml and
+# dependency-review.yml). They add jobs to the `test` stage and report in the MR
+# security widget (Ultimate) or as downloadable artifacts (Free/Premium).
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
+  - template: Jobs/Dependency-Scanning.gitlab-ci.yml
+
+# ---------------------------------------------------------------- lint
+lint:
+  extends: .node
+  stage: lint
+  script:
+    - npm audit --omit=dev --audit-level=high
+    - npm run lint
+    - npm run format:check
+    - npm run typecheck
+
+# Conventional Commit MR titles (equivalent of pr-title.yml). With squash merges
+# the MR title becomes the commit message.
+mr-title:
+  stage: lint
+  image: alpine:3.20
+  interruptible: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - |
+      echo "$CI_MERGE_REQUEST_TITLE" | grep -Eq '^(feat|fix|refactor|test|chore|docs|perf|ci|build|revert|style)(\([a-z0-9-]+\))?!?: .+' \
+        || { echo "MR title is not a Conventional Commit, for example: fix(tasks): ignore blank titles"; exit 1; }
+
+# ---------------------------------------------------------------- test
+unit:
+  extends: .node
+  stage: test
+  script:
+    - npm run test:coverage
+  # shows the coverage percentage on the job and the MR
+  coverage: '/^Lines\s*:\s*(\d+(?:\.\d+)?)%/'
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths: [coverage/]
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+
+# ---------------------------------------------------------------- build
+build:
+  extends: .node
+  stage: build
+  script:
+    - npm run build
+  artifacts:
+    expire_in: 14 days
+    paths: [dist/]
+
+# ---------------------------------------------------------------- e2e
+# Skipped on docs-only merge requests (equivalent of scripts/docs-only.ts).
+.browser:
+  extends: .node
+  image: $PLAYWRIGHT_IMAGE
+  # the image ships browsers; skip the download and reuse it
+  variables:
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+  rules:
+    # on a merge request only when code changed; docs, markdown and repo
+    # metadata never reach the browser
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - src/**/*
+        - tests/**/*
+        - scripts/**/*
+        - index.html
+        - package.json
+        - package-lock.json
+        - "*.config.*"
+        - .nvmrc
+        - .gitlab-ci.yml
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+e2e:
+  extends: .browser
+  stage: e2e
+  parallel: 2
+  script:
+    - npm run test:e2e -- --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL
+  artifacts:
+    when: on_failure
+    expire_in: 14 days
+    paths: [test-results/, playwright-report/]
+    reports:
+      junit: test-results/junit.xml
+
+# ---------------------------------------------------------------- screenshots
+# Equivalent of screenshots.yml + pr-screenshots.yml. On a merge request the
+# images are exposed in the MR widget ("expose_as"), which is the PR comment's
+# counterpart. Artifacts expire; archive-screenshots keeps a permanent copy.
+screenshots:
+  extends: .browser
+  stage: screenshots
+  script:
+    - npm run screenshots
+  artifacts:
+    name: screenshots-$CI_COMMIT_REF_SLUG
+    expire_in: 7 days
+    expose_as: screenshots
+    paths: [screenshots/]
+
+# Optional permanent archive in the project's generic package registry, or in a
+# different project via ARTIFACTS_PROJECT_ID. Runs only when ARTIFACTS_TOKEN
+# (a masked CI/CD variable) is set; otherwise it is not created at all.
+archive-screenshots:
+  stage: screenshots
+  image: curlimages/curl:8.10.1
+  needs: [screenshots]
+  rules:
+    - if: $ARTIFACTS_TOKEN
+  script:
+    - |
+      project="${ARTIFACTS_PROJECT_ID:-$CI_PROJECT_ID}"
+      version="$CI_COMMIT_REF_SLUG-${CI_COMMIT_SHORT_SHA}"
+      for f in screenshots/*.png; do
+        curl --fail --silent --header "PRIVATE-TOKEN: $ARTIFACTS_TOKEN" \
+          --upload-file "$f" \
+          "$CI_API_V4_URL/projects/$project/packages/generic/screenshots/$version/$(basename "$f")"
+      done
+      echo "Archived to $CI_API_V4_URL/projects/$project/packages (screenshots/$version)"
+
+# ---------------------------------------------------------------- deploy
+# Manual, default branch only, bound to the `production` environment. Protect that
+# environment (Settings > CI/CD > Protected environments, or Deployment approvals
+# on Premium) so a named group must approve. Deploys to GitLab Pages; replace the
+# script for another target.
+pages:
+  stage: deploy
+  needs: [build]
+  dependencies: [build]
+  image: alpine:3.20
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  environment:
+    name: production
+    url: $CI_PAGES_URL
+  script:
+    - mkdir -p public && cp -r dist/. public/
+  artifacts:
+    paths: [public]
+
+# ---------------------------------------------------------------- AI agent (optional)
+# Equivalent of claude.yml: run Claude Code on demand against a merge request.
+# Start it from the pipeline's "Run manual" button. Without the ANTHROPIC_API_KEY
+# CI/CD variable the job is never created, so the pipeline stays green.
+claude:
+  extends: .node
+  stage: deploy
+  rules:
+    - if: $ANTHROPIC_API_KEY && $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+      allow_failure: true
+  script:
+    - npm install --global @anthropic-ai/claude-code
+    - |
+      claude -p "Review this merge request against the Code Review Rules in AGENTS.md. Report findings, most serious first." \
+        --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*)"
