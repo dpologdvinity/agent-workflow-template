@@ -14,16 +14,16 @@ should read [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/workflow.md](docs/workf
 
 ## Commands
 
-| Command                 | What it does                                                       |
-| ----------------------- | ------------------------------------------------------------------ |
-| `npm ci`                | Clean install (never `npm install` in a worktree; see below)       |
-| `npm run lint`          | ESLint (strict, type-aware)                                        |
-| `npm run format:check`  | Prettier check (`npm run format` fixes)                            |
-| `npm run typecheck`     | `tsc --noEmit`                                                     |
-| `npm test`              | Unit tests (`npm run test:coverage` adds the thresholds CI enforces) |
-| `npm run test:e2e`      | Playwright behavior tests (builds and serves the app itself)       |
-| `npm run screenshots`   | Captures `screenshots/*.png`                                       |
-| `npm run verify`        | Everything CI's lint, test and build jobs run                      |
+| Command                | What it does                                                         |
+| ---------------------- | -------------------------------------------------------------------- |
+| `npm ci`               | Clean install (never `npm install` in a worktree; see below)         |
+| `npm run lint`         | ESLint (strict, type-aware)                                          |
+| `npm run format:check` | Prettier check (`npm run format` fixes)                              |
+| `npm run typecheck`    | `tsc --noEmit`                                                       |
+| `npm test`             | Unit tests (`npm run test:coverage` adds the thresholds CI enforces) |
+| `npm run test:e2e`     | Playwright behavior tests (builds and serves the app itself)         |
+| `npm run screenshots`  | Captures `screenshots/*.png`                                         |
+| `npm run verify`       | Everything CI's lint, test and build jobs run                        |
 
 Set `PORT=<unused port>` before Playwright runs: another agent may hold the default (4173).
 
