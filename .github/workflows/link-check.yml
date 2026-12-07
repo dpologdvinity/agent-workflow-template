@@ -1,3 +1,4 @@
+# See .github/workflows/README.md for the full list and the configuration these read.
 # Weekly check of every link in the README, CONTRIBUTING and docs/. Broken links
 # are listed in the run summary and kept in one open issue, updated each week and
 # closed by hand once fixed. Settings: .lychee.toml.

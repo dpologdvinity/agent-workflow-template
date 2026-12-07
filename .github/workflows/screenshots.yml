@@ -1,3 +1,4 @@
+# See .github/workflows/README.md for the full list and the configuration these read.
 # Take screenshots of the app and keep them. Three triggers:
 #   - by hand: Actions > screenshots > Run workflow (also works from a phone)
 #   - workflow_call: pr-screenshots.yml runs it for pull requests that change the UI

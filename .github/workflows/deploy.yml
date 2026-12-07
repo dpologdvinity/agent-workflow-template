@@ -1,3 +1,4 @@
+# See .github/workflows/README.md for the full list and the configuration these read.
 # Deploys the production build to GitHub Pages. Manual only, and gated twice on
 # purpose: the `production` environment needs a human approval (configure
 # required reviewers under Settings > Environments), and nothing deploys from
