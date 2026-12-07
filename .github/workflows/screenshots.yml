@@ -1,0 +1,68 @@
+# Take screenshots of the app and keep them. Three triggers:
+#   - by hand: Actions > screenshots > Run workflow (also works from a phone)
+#   - workflow_call: pr-screenshots.yml runs it for pull requests that change the UI
+#   - push to master that can change a frame, so the latest reference set stays current
+#
+# Output: a `screenshots` workflow artifact (7 days) and, when configured, a
+# permanent copy as a release on a separate artifacts repo (scripts/archive-run.sh).
+# Configure the archive with the ARTIFACTS_REPO repository variable and the
+# ARTIFACTS_TOKEN secret; without them the archive step prints a notice and is
+# skipped. See docs/screenshots.md.
+name: screenshots
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      ARTIFACTS_TOKEN:
+        required: false
+    outputs:
+      archive:
+        description: URL of the run's permanent release on the artifacts repo (empty when not configured)
+        value: ${{ jobs.shots.outputs.archive }}
+  push:
+    branches: [master]
+    # only what can change a frame; docs, tests and CI take no shots
+    paths:
+      - "src/**"
+      - "index.html"
+      - "vite.config.ts"
+      - "package-lock.json"
+      - "tests/e2e/shots/**"
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      archive: ${{ steps.archive.outputs.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: npx playwright install --with-deps chromium
+      - name: Take screenshots
+        run: npm run screenshots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: screenshots/*.png
+          retention-days: 7
+          if-no-files-found: error
+      # Workflow artifacts expire; this copy does not. Skips with a notice when
+      # ARTIFACTS_REPO / ARTIFACTS_TOKEN are not set.
+      - id: archive
+        env:
+          ARTIFACTS_REPO: ${{ vars.ARTIFACTS_REPO }}
+          ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}
+          ARCHIVE_REF: ${{ github.head_ref || github.ref_name }}
+          ARCHIVE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          ARCHIVE_NOTES: "Screenshots from ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/archive-run.sh screenshots screenshots/*.png

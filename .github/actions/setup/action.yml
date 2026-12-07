@@ -1,0 +1,14 @@
+# Composite action shared by every workflow: Node from .nvmrc, npm cache, clean install.
+# One place to change the toolchain instead of one copy per workflow.
+name: Set up Node and install
+description: Install Node from .nvmrc and dependencies with npm ci (cached)
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+    - name: Install dependencies
+      shell: bash
+      run: npm ci

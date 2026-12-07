@@ -1,0 +1,10 @@
+# Settings for the weekly link check (.github/workflows/link-check.yml).
+# By hand: lychee --config .lychee.toml README.md CONTRIBUTING.md docs
+max_retries = 2
+timeout = 20
+accept = ["200..=299", "429"]
+exclude = [
+  # badges and links that only resolve once the repo exists or has run CI
+  '^https://github\.com/dpologdvinity/agent-workflow-template/actions',
+  '^https://img\.shields\.io',
+]

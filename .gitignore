@@ -10,3 +10,4 @@ screenshots
 .worktrees
 .DS_Store
 *.log
+coverage-summary.txt
